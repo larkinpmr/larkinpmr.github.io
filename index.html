@@ -1366,7 +1366,7 @@ function setLogoSrc(src) { LOGO_SRC = src; document.querySelectorAll(".gate-logo
 function themeFavicon() {
   themeHomeIcon();
   const link = document.querySelector('link[rel="icon"]'), logo = document.querySelector("header.top .logo"); if (!link || !logo) return;
-  if (PREF.ac === "vice") { link.type = "image/svg+xml"; link.href = "assets/logo.svg"; setLogoSrc("assets/logo.svg"); return; }
+  if (PREF.ac === "vice" && !document.documentElement.dataset.holiday) { link.type = "image/svg+xml"; link.href = "assets/logo.svg"; setLogoSrc("assets/logo.svg"); return; }
   const cs = getComputedStyle(document.documentElement);
   const svg = new XMLSerializer().serializeToString(logo)
     .replace(/var\((--(?:lg-[a-z0-9-]+|ic\d)),\s*(#[0-9A-Fa-f]{3,8})\)/g, (m, v, d) => cs.getPropertyValue(v).trim() || d)
@@ -1520,7 +1520,7 @@ const HOLIDAYS = [
     dark: ["#0B1A12", "#12251A", "#1A3123", "#EEF6EF", "#A7BFAE", "#24402E", "#F87171", "#3B1616", "#2A0606", "#4ADE80", "#123322", ["#F87171", "#FACC15", "#4ADE80"]] },
 ];
 const HOL_VARS = ["--bg", "--surface", "--raised", "--ink", "--muted", "--line", "--accent", "--accent-soft", "--on-accent", "--sun", "--sun-soft"];
-const HOL_ALL = HOL_VARS.concat(["--wm2", "--t3", "--lg-bg1", "--lg-bg2", "--lg-sun1", "--lg-sun2", "--lg-g1", "--lg-g2", "--lg-wave", "--lg-ray", "--hol-trim", "--hol-tint", "--hol-bar", "--stripe", "--hero-grad", "--wm-pink", "--wm-cyan", "--wm-cyanbg", "--wm-shadow", "--wm-body", "--wm-soft", "--wm-neon", "--wm-neon-glow",
+const HOL_ALL = HOL_VARS.concat(["--ic1", "--ic2", "--ic3", "--ic4", "--wm2", "--t3", "--lg-bg1", "--lg-bg2", "--lg-sun1", "--lg-sun2", "--lg-g1", "--lg-g2", "--lg-wave", "--lg-ray", "--hol-trim", "--hol-tint", "--hol-bar", "--stripe", "--hero-grad", "--wm-pink", "--wm-cyan", "--wm-cyanbg", "--wm-shadow", "--wm-body", "--wm-soft", "--wm-neon", "--wm-neon-glow",
   "--wm-cyan-glow", "--wm-pink-glow", "--wm-tube", "--wm-tube-glow", "--wm-tube2", "--wm-tube2-glow", "--wm-sunset", "--wm-chrome", "--wm-chrome2", "--wm-chrome2-glow", "color-scheme"]);
 function holidayNow() {
   if (S && /^(off|no|false|0)$/i.test(String(S.holidayThemes || "").trim())) return null;
@@ -1543,6 +1543,7 @@ function customPalette(dark) {
     [c1, c2, c3].map(c => ccReadable(c, bg, 4, W))];
 }
 function applyHoliday() {
+  queueMicrotask(() => { if (typeof themeFavicon === "function") themeFavicon(); });   // logos follow holiday/custom colors
   const root = document.documentElement, h = holidayNow();
   const dark = root.dataset.theme === "dark" || (root.dataset.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
   const custom = !h && PREF.ac === "custom";
@@ -1563,6 +1564,8 @@ function applyHoliday() {
   set("--wm-chrome", `linear-gradient(180deg, ${dark ? "#FFFFFF" : ink} 0%, ${g[0]} 45%, ${dark ? bg : ink} 50%, ${g[1]} 58%, ${g[g.length - 1]} 100%)`);
   set("--wm-chrome2", acc); set("--wm-chrome2-glow", dark ? `0 0 6px ${acc}, 0 0 14px ${acc}` : "none");
   set("color-scheme", dark ? "dark" : "light");
+  // the icon's sunset sky (slim-header logo, tab icon, sign-in logo) takes the holiday's or custom colors
+  set("--ic1", mixHex("#000000", g[0], .35)); set("--ic2", g[0]); set("--ic3", g[Math.min(1, g.length - 1)]); set("--ic4", g[g.length - 1]);
   if (custom) {   // own scheme: also the logo's second color, third color and the slim-header logo; no holiday trim
     set("--wm2", sun); set("--t3", g[2]);
     set("--lg-bg1", mixHex("#000000", g[0], .35)); set("--lg-bg2", mixHex("#000000", g[0], .1)); set("--lg-sun1", mixHex("#FFFFFF", g[2], .45)); set("--lg-sun2", g[2]);
