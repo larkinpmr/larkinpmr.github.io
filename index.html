@@ -1770,6 +1770,9 @@ document.addEventListener("keydown", e => {
  * (email → 6-digit code) and keeps a key here; Google says "auth required" if the key is missing, removed or from last year. */
 const AUTH_KEY = "hub.auth";
 let AUTH = (() => { try { return JSON.parse(store.get(AUTH_KEY) || "null"); } catch { return null; } })();
+/* Ask the browser to keep the hub's saved data (sign-in, cached schedules) instead of cleaning it up when the phone tidies
+ * storage. Home-screen apps on iPhone and Android usually get this automatically once asked; harmless where unsupported. */
+if (AUTH && navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {});
 const withQ = (u, q) => q ? u + (u.includes("?") ? "&" : "?") + q : u;
 const authQ = () => AUTH && AUTH.token ? "token=" + encodeURIComponent(AUTH.token) : "";
 function deviceName() {
@@ -1784,7 +1787,8 @@ function showSignIn(reason) {
   try { localStorage.removeItem("hub.live.v1"); } catch {}
   if (AUTH) { AUTH = null; try { localStorage.removeItem(AUTH_KEY); } catch {} }
   document.querySelector(".gate")?.remove();
-  const why = { year: "It's a new academic year, so please verify your email once more.", removed: "This device was signed out. Verify your email to continue.", revoked: "This device was signed out. Verify your email to continue." }[reason] || "Enter your email and we'll send you a 6-digit code. You'll only need to do this once on this device.";
+  const why = { year: "It's a new academic year, so please verify your email once more.", removed: "This device was signed out. Verify your email to continue.", revoked: "This device was signed out. Verify your email to continue.",
+    unknown: "We couldn't confirm this device's sign-in. Verify your email once more to continue." }[reason] || "Enter your email and we'll send you a 6-digit code. You'll only need to do this once on this device.";
   const g = document.createElement("div"); g.className = "gate"; g.setAttribute("role", "dialog"); g.setAttribute("aria-modal", "true"); g.setAttribute("aria-labelledby", "gate-h");
   g.innerHTML = `<form class="gate-card" autocomplete="on" novalidate>
       <img class="gate-logo" src="${LOGO_SRC}" alt="" width="64" height="64">
@@ -1823,7 +1827,7 @@ function showSignIn(reason) {
     btn.disabled = true; btn.textContent = "Checking…";
     let r = null; try { r = await ask("auth=verify&email=" + encodeURIComponent(email) + "&code=" + code + "&device=" + encodeURIComponent(deviceName())); } catch {}
     btn.disabled = false; btn.textContent = "Sign in";
-    if (r && r.ok && r.token) { AUTH = { token: r.token, email: r.email || email, name: r.name || "" }; store.set(AUTH_KEY, JSON.stringify(AUTH)); location.reload(); return; }
+    if (r && r.ok && r.token) { AUTH = { token: r.token, email: r.email || email, name: r.name || "" }; store.set(AUTH_KEY, JSON.stringify(AUTH)); try { await navigator.storage?.persist?.(); } catch {} location.reload(); return; }
     msg.textContent = !r ? "Couldn't reach Google. Try again." : r.error === "wrong" ? "That code isn't right. Check the email and try again."
       : r.error === "locked" ? "Too many tries. Request a new code." : "That code has expired (or this email isn't on the list). Request a new code.";
     if (r && r.error !== "wrong") toEmail();
