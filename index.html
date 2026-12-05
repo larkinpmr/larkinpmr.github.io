@@ -1351,14 +1351,28 @@ function applyPrefs() {
 }
 /** Browser tab icon follows the chosen theme (same colors as the slim-header logo); Miami Vice uses the original file.
  *  The installed app's home-screen icon is fixed at install time and stays the original. */
+/** Home-screen icon: phones copy it when someone taps "Add to Home Screen" and never update it afterwards, so we point the
+ *  apple-touch-icon and the install manifest at the icon in the color scheme in use right now (Miami night for Miami Vice and custom). */
+const HOME_ICON_SCHEMES = ["coral", "ocean", "teal", "forest", "plum"];
+function themeHomeIcon() {
+  const ac = HOME_ICON_SCHEMES.includes(PREF.ac) ? PREF.ac : "";
+  const touch = document.querySelector('link[rel="apple-touch-icon"]'), man = document.querySelector('link[rel="manifest"]');
+  if (touch) touch.href = ac ? `assets/icons/${ac}-180.png` : "assets/apple-touch-icon.png";
+  if (man) man.href = ac ? `manifest-${ac}.webmanifest` : "manifest.webmanifest";
+}
+/* The icon shown on the page itself (sign-in screen) follows the color scheme too, like the tab icon and slim-header logo. */
+var LOGO_SRC = "assets/logo.svg";
+function setLogoSrc(src) { LOGO_SRC = src; document.querySelectorAll(".gate-logo").forEach(i => { if (i.getAttribute("src") !== src) i.src = src; }); }
 function themeFavicon() {
+  themeHomeIcon();
   const link = document.querySelector('link[rel="icon"]'), logo = document.querySelector("header.top .logo"); if (!link || !logo) return;
-  if (PREF.ac === "vice") { link.type = "image/svg+xml"; link.href = "assets/logo.svg"; return; }
+  if (PREF.ac === "vice") { link.type = "image/svg+xml"; link.href = "assets/logo.svg"; setLogoSrc("assets/logo.svg"); return; }
   const cs = getComputedStyle(document.documentElement);
   const svg = new XMLSerializer().serializeToString(logo)
     .replace(/var\((--(?:lg-[a-z0-9-]+|ic\d)),\s*(#[0-9A-Fa-f]{3,8})\)/g, (m, v, d) => cs.getPropertyValue(v).trim() || d)
     .replace(/class="logo"/, 'width="64" height="64"').replace(/ aria-hidden="true"/, "");
   link.type = "image/svg+xml"; link.href = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  setLogoSrc(link.href);
 }
 const prefsBtn = $("#prefs-btn"), prefsBox = $("#prefs");
 prefsBtn.onclick = e => { e.stopPropagation(); prefsBox.hidden = !prefsBox.hidden; prefsBtn.setAttribute("aria-expanded", !prefsBox.hidden); };
@@ -1635,7 +1649,7 @@ function showGate(waiting) {
   if (cur) cur.remove();
   const g = document.createElement("div"); g.className = "gate" + (waiting ? " waiting" : ""); g.setAttribute("role", "dialog"); g.setAttribute("aria-modal", "true"); g.setAttribute("aria-labelledby", "gate-h");
   g.innerHTML = `<form class="gate-card" autocomplete="off">
-      <img class="gate-logo" src="assets/logo.svg" alt="" width="64" height="64">
+      <img class="gate-logo" src="${LOGO_SRC}" alt="" width="64" height="64">
       <h1 id="gate-h">Larkin South Miami PM&amp;R Hub</h1>
       <p>Enter the residents' passcode. You'll only need to do this once on this device.</p>
       <label class="sr" for="gate-in">Passcode</label>
@@ -1770,7 +1784,7 @@ function showSignIn(reason) {
   const why = { year: "It's a new academic year, so please verify your email once more.", removed: "This device was signed out. Verify your email to continue.", revoked: "This device was signed out. Verify your email to continue." }[reason] || "Enter your email and we'll send you a 6-digit code. You'll only need to do this once on this device.";
   const g = document.createElement("div"); g.className = "gate"; g.setAttribute("role", "dialog"); g.setAttribute("aria-modal", "true"); g.setAttribute("aria-labelledby", "gate-h");
   g.innerHTML = `<form class="gate-card" autocomplete="on" novalidate>
-      <img class="gate-logo" src="assets/logo.svg" alt="" width="64" height="64">
+      <img class="gate-logo" src="${LOGO_SRC}" alt="" width="64" height="64">
       <h1 id="gate-h">Larkin South Miami PM&amp;R Hub</h1>
       <p class="gate-step">${esc(why)}</p>
       <label class="sr" for="gate-email">Email</label>
